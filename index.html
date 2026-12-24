@@ -124,7 +124,7 @@
 "use strict";
 
 // ---------- Constantes ----------
-const ZARAGOZA = { nombre: "Madrid", detalle: "España", lat: 40.4168, lon: -3.7038 };
+const CIUDAD_POR_DEFECTO = { nombre: "Madrid", detalle: "España", lat: 40.4168, lon: -3.7038 };
 const CLAVE_LOCAL = "climaconsulta-ultima-ciudad";
 
 // Códigos WMO de Open-Meteo traducidos al español, con un símbolo simple.
@@ -371,7 +371,7 @@ $("ubicacion").addEventListener("click", () => {
 
 // ---------- Arranque: última ciudad guardada o Madrid ----------
 (function iniciar() {
-  let ciudad = ZARAGOZA;
+  let ciudad = CIUDAD_POR_DEFECTO;
   try {
     const guardada = JSON.parse(localStorage.getItem(CLAVE_LOCAL) || "null");
     if (guardada && typeof guardada.lat === "number" && typeof guardada.lon === "number" && guardada.nombre) {
