@@ -1,40 +1,385 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="es">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Clima en tu lugar</title>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
-    <link href="index.css" rel="stylesheet" type="text/css">
-<link type="text/css" rel="stylesheet" href="css/style.css"/>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClimaConsulta — el tiempo sin registro</title>
+<meta name="description" content="Consulta del tiempo con Open-Meteo: sin llaves, sin registro. Ciudad por defecto: Zaragoza.">
+<style>
+  :root{
+    --bg:#0B0F19; --panel:#121A2C; --panel2:#0F1626; --text:#E6EDF7; --muted:#94A3B8;
+    --accent:#38BDF8; --accent2:#34D399; --border:#1E2A44; --radius:14px; --error:#F87171;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  header,main,footer{max-width:980px;margin:0 auto;padding-left:20px;padding-right:20px}
+  header{padding-top:28px}
+  h1{margin:0 0 6px;font-size:clamp(1.6rem,4vw,2.4rem)}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);margin:0}
+  main{padding-top:20px;padding-bottom:8px}
+  .buscador{display:flex;gap:8px;flex-wrap:wrap}
+  .buscador input{
+    flex:1 1 240px;padding:11px 14px;border-radius:10px;border:1px solid var(--border);
+    background:var(--panel);color:var(--text);font-size:1rem
+  }
+  button{
+    appearance:none;border:1px solid var(--border);background:#182540;color:var(--text);
+    padding:11px 16px;border-radius:10px;cursor:pointer;font-size:.95rem;font-weight:600
+  }
+  button:hover{border-color:var(--accent)}
+  button:disabled{opacity:.5;cursor:wait}
+  .primario{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#06121F;border:none}
+  #resultados{list-style:none;margin:10px 0 0;padding:0}
+  #resultados li{margin-top:6px}
+  #resultados button{width:100%;text-align:left;font-weight:500}
+  #resultados small{color:var(--muted)}
+  #error{
+    display:none;margin-top:16px;padding:12px 14px;border:1px solid var(--error);
+    color:#FECACA;border-radius:var(--radius);background:#2A1218
+  }
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-top:18px}
+  .panel h2{font-size:1rem;margin:0 0 14px;color:var(--accent)}
+  #ciudad{font-size:1.35rem;font-weight:700;margin:0}
+  #detalle{color:var(--muted);margin:2px 0 0}
+  .actual{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:10px}
+  .icono{font-size:4rem;line-height:1}
+  .temp{font-size:3.4rem;font-weight:800;line-height:1}
+  .condicion{font-size:1.1rem;color:var(--accent2);font-weight:600}
+  .datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:18px}
+  .dato{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px}
+  .dato .k{color:var(--muted);font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+  .dato .v{font-size:1.25rem;font-weight:700;margin-top:2px}
+  .horas{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}
+  .hora{flex:0 0 auto;width:84px;text-align:center;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:10px 6px}
+  .hora .h{color:var(--muted);font-size:.85rem}
+  .hora .i{font-size:1.5rem;margin:4px 0}
+  .hora .t{font-weight:700}
+  .hora .p{color:var(--accent);font-size:.82rem}
+  .dias{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px}
+  .dia{text-align:center;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:14px 8px}
+  .dia .f{color:var(--muted);font-size:.88rem;text-transform:capitalize}
+  .dia .i{font-size:1.9rem;margin:6px 0}
+  .dia .c{font-size:.85rem;color:var(--muted);min-height:2.4em}
+  .dia .mm{font-weight:700}
+  .dia .mm .min{color:var(--muted);font-weight:500}
+  .dia .p{color:var(--accent);font-size:.85rem;margin-top:4px}
+  #cargando{color:var(--muted);margin-top:16px;display:none}
+  footer{padding-bottom:32px;color:var(--muted);font-size:.88rem}
+  footer a{color:var(--accent)}
+</style>
 </head>
+<body>
+<header>
+  <h1>Clima<span>Consulta</span></h1>
+  <p class="sub">El tiempo de cualquier ciudad, sin registro y sin llaves. Datos de Open-Meteo.</p>
+</header>
 
-<body onload="onLoad()">
-    <div id="loader" class="loader">Loading...</div>
-    <div id="container" class="contaier">
-        <div class="block">
-            <div id="location"></div>
-            <div id="date"></div>
-            <div id="description"></div>
-        </div>
-        <div class="block">
-            <div class="information-container">
-                Temperature
-                <div class="information" id="temperature"></div>
-            </div>
-            <div class="information-container">
-                Humidity
-                <div class="information" id="humidity"></div>
-            </div>
-            <div class="information-container">
-                Pressure
-                <div class="information" id="pressure"></div>
-            </div>
-        </div>
+<main>
+  <form class="buscador" id="formulario">
+    <input type="search" id="busqueda" placeholder="Buscá una ciudad… (ej.: Córdoba, Bilbao, Buenos Aires)"
+           autocomplete="off" aria-label="Ciudad">
+    <button type="submit" class="primario" id="buscar">Buscar</button>
+    <button type="button" id="ubicacion">📍 Usar mi ubicación</button>
+  </form>
+  <ul id="resultados"></ul>
+  <p id="cargando" role="status">Cargando pronóstico…</p>
+  <div id="error" role="alert"></div>
+
+  <section class="panel" id="panelActual" hidden>
+    <p id="ciudad"></p>
+    <p id="detalle"></p>
+    <div class="actual">
+      <div class="icono" id="icono"></div>
+      <div>
+        <div class="temp" id="temperatura"></div>
+        <div class="condicion" id="condicion"></div>
+      </div>
     </div>
-    <script src="index.js"></script>
-<script type="text/javascript" src="js/script.js"></script>
-</body>
+    <div class="datos">
+      <div class="dato"><div class="k">Sensación térmica</div><div class="v" id="sensacion"></div></div>
+      <div class="dato"><div class="k">Humedad</div><div class="v" id="humedad"></div></div>
+      <div class="dato"><div class="k">Viento</div><div class="v" id="viento"></div></div>
+      <div class="dato"><div class="k">Dirección del viento</div><div class="v" id="direccion"></div></div>
+    </div>
+  </section>
 
+  <section class="panel" id="panelHoras" hidden>
+    <h2>Próximas 24 horas</h2>
+    <div class="horas" id="horas"></div>
+  </section>
+
+  <section class="panel" id="panelDias" hidden>
+    <h2>Próximos 7 días</h2>
+    <div class="dias" id="dias"></div>
+  </section>
+</main>
+
+<footer>
+  Datos meteorológicos de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>
+  (API gratuita, sin llave). La última ciudad consultada se guarda solo en tu navegador (localStorage).
+</footer>
+
+<script>
+"use strict";
+
+// ---------- Constantes ----------
+const ZARAGOZA = { nombre: "Zaragoza", detalle: "Aragón, España", lat: 41.6488, lon: -0.8891 };
+const CLAVE_LOCAL = "climaconsulta-ultima-ciudad";
+
+// Códigos WMO de Open-Meteo traducidos al español, con un símbolo simple.
+const WMO = {
+  0:  ["Despejado", "☀️"],
+  1:  ["Mayormente despejado", "🌤️"],
+  2:  ["Parcialmente nublado", "⛅"],
+  3:  ["Nublado", "☁️"],
+  45: ["Niebla", "🌫️"],
+  48: ["Niebla con escarcha", "🌫️"],
+  51: ["Llovizna ligera", "🌦️"],
+  53: ["Llovizna", "🌦️"],
+  55: ["Llovizna intensa", "🌦️"],
+  56: ["Llovizna helada ligera", "🌧️"],
+  57: ["Llovizna helada intensa", "🌧️"],
+  61: ["Lluvia ligera", "🌧️"],
+  63: ["Lluvia", "🌧️"],
+  65: ["Lluvia intensa", "🌧️"],
+  66: ["Lluvia helada ligera", "🌧️"],
+  67: ["Lluvia helada intensa", "🌧️"],
+  71: ["Nieve ligera", "🌨️"],
+  73: ["Nieve", "🌨️"],
+  75: ["Nieve intensa", "❄️"],
+  77: ["Granos de nieve", "🌨️"],
+  80: ["Chubascos ligeros", "🌦️"],
+  81: ["Chubascos", "🌧️"],
+  82: ["Chubascos violentos", "⛈️"],
+  85: ["Chubascos de nieve ligeros", "🌨️"],
+  86: ["Chubascos de nieve intensos", "❄️"],
+  95: ["Tormenta", "⛈️"],
+  96: ["Tormenta con granizo ligero", "⛈️"],
+  99: ["Tormenta con granizo intenso", "⛈️"]
+};
+function descripcionWMO(codigo, esDia) {
+  const entrada = WMO[codigo] || ["Condición desconocida", "🌡️"];
+  let icono = entrada[1];
+  if (esDia === 0 && (codigo === 0 || codigo === 1)) icono = "🌙";
+  return { texto: entrada[0], icono };
+}
+
+const $ = id => document.getElementById(id);
+const redondear = v => (v === null || v === undefined || Number.isNaN(v)) ? "—" : Math.round(v) + "°";
+const RUMBOS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+const rumbo = grados => RUMBOS[Math.round(((grados % 360) + 360) % 360 / 45) % 8];
+
+// ---------- UI: estados ----------
+function mostrarError(mensaje) {
+  const caja = $("error");
+  caja.textContent = mensaje;
+  caja.style.display = "block";
+}
+function ocultarError() { $("error").style.display = "none"; }
+function cargando(si) {
+  $("cargando").style.display = si ? "block" : "none";
+  $("buscar").disabled = si;
+  $("ubicacion").disabled = si;
+}
+
+// ---------- Red ----------
+async function pedirJSON(url) {
+  let respuesta;
+  try {
+    respuesta = await fetch(url);
+  } catch (e) {
+    throw new Error("Sin conexión o la red falló. Revisá tu internet y probá de nuevo.");
+  }
+  if (!respuesta.ok) {
+    throw new Error("El servicio del clima respondió con un error (" + respuesta.status + "). Probá de nuevo en un rato.");
+  }
+  return respuesta.json();
+}
+
+async function buscarCiudades(nombre) {
+  const url = "https://geocoding-api.open-meteo.com/v1/search?name=" +
+    encodeURIComponent(nombre) + "&count=8&language=es&format=json";
+  const datos = await pedirJSON(url);
+  return datos.results || [];
+}
+
+async function pedirPronostico(lat, lon) {
+  const parametros = new URLSearchParams({
+    latitude: lat,
+    longitude: lon,
+    current: "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m",
+    hourly: "temperature_2m,weather_code,precipitation_probability",
+    daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+    timezone: "auto",
+    forecast_days: "7"
+  });
+  return pedirJSON("https://api.open-meteo.com/v1/forecast?" + parametros.toString());
+}
+
+// ---------- Render ----------
+function pintar(ciudad, datos) {
+  const actual = datos.current;
+  const cond = descripcionWMO(actual.weather_code, actual.is_day);
+
+  $("ciudad").textContent = ciudad.nombre;
+  $("detalle").textContent = ciudad.detalle || "";
+  $("icono").textContent = cond.icono;
+  $("temperatura").textContent = redondear(actual.temperature_2m);
+  $("condicion").textContent = cond.texto;
+  $("sensacion").textContent = redondear(actual.apparent_temperature);
+  $("humedad").textContent = (actual.relative_humidity_2m ?? "—") + "%";
+  $("viento").textContent = Math.round(actual.wind_speed_10m) + " km/h";
+  $("direccion").textContent = rumbo(actual.wind_direction_10m) +
+    " (" + Math.round(actual.wind_direction_10m) + "°)";
+  $("panelActual").hidden = false;
+
+  // Próximas 24 horas desde la hora actual del lugar.
+  const horas = datos.hourly;
+  const ahora = new Date(actual.time).getTime();
+  let inicio = horas.time.findIndex(t => new Date(t).getTime() >= ahora);
+  if (inicio < 0) inicio = 0;
+  const contenedorHoras = $("horas");
+  contenedorHoras.innerHTML = "";
+  for (let i = inicio; i < Math.min(inicio + 24, horas.time.length); i++) {
+    const fecha = new Date(horas.time[i]);
+    const c = descripcionWMO(horas.weather_code[i], 1);
+    const prob = horas.precipitation_probability[i];
+    const div = document.createElement("div");
+    div.className = "hora";
+    div.innerHTML =
+      '<div class="h">' + fecha.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) + "</div>" +
+      '<div class="i" title="' + c.texto + '">' + c.icono + "</div>" +
+      '<div class="t">' + redondear(horas.temperature_2m[i]) + "</div>" +
+      '<div class="p">' + (prob === null || prob === undefined ? "" : "💧 " + prob + "%") + "</div>";
+    contenedorHoras.appendChild(div);
+  }
+  $("panelHoras").hidden = false;
+
+  // Próximos 7 días.
+  const dias = datos.daily;
+  const contenedorDias = $("dias");
+  contenedorDias.innerHTML = "";
+  for (let i = 0; i < dias.time.length; i++) {
+    const fecha = new Date(dias.time[i] + "T12:00:00");
+    const etiqueta = i === 0 ? "Hoy" :
+      fecha.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
+    const c = descripcionWMO(dias.weather_code[i], 1);
+    const prob = dias.precipitation_probability_max[i];
+    const div = document.createElement("div");
+    div.className = "dia";
+    div.innerHTML =
+      '<div class="f">' + etiqueta + "</div>" +
+      '<div class="i">' + c.icono + "</div>" +
+      '<div class="c">' + c.texto + "</div>" +
+      '<div class="mm">' + redondear(dias.temperature_2m_max[i]) +
+        ' <span class="min">/ ' + redondear(dias.temperature_2m_min[i]) + "</span></div>" +
+      '<div class="p">' + (prob === null || prob === undefined ? "" : "💧 " + prob + "%") + "</div>";
+    contenedorDias.appendChild(div);
+  }
+  $("panelDias").hidden = false;
+}
+
+async function cargarCiudad(ciudad, guardar) {
+  ocultarError();
+  cargando(true);
+  try {
+    const datos = await pedirPronostico(ciudad.lat, ciudad.lon);
+    pintar(ciudad, datos);
+    if (guardar !== false) {
+      try { localStorage.setItem(CLAVE_LOCAL, JSON.stringify(ciudad)); } catch (e) { /* sin almacenamiento: no pasa nada */ }
+    }
+  } catch (e) {
+    mostrarError(e.message || "No se pudo cargar el pronóstico. Probá de nuevo.");
+  } finally {
+    cargando(false);
+  }
+}
+
+// ---------- Buscador ----------
+$("formulario").addEventListener("submit", async e => {
+  e.preventDefault();
+  const nombre = $("busqueda").value.trim();
+  if (!nombre) return;
+  ocultarError();
+  $("resultados").innerHTML = "";
+  cargando(true);
+  try {
+    const resultados = await buscarCiudades(nombre);
+    if (!resultados.length) {
+      mostrarError('No se encontró ninguna ciudad llamada "' + nombre + '". Revisá la ortografía o probá con otra.');
+      return;
+    }
+    if (resultados.length === 1) {
+      await cargarCiudad(ciudadDesdeResultado(resultados[0]));
+      return;
+    }
+    const lista = $("resultados");
+    for (const r of resultados) {
+      const ciudad = ciudadDesdeResultado(r);
+      const li = document.createElement("li");
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.textContent = ciudad.nombre + " ";
+      const detalle = document.createElement("small");
+      detalle.textContent = ciudad.detalle;
+      boton.appendChild(detalle);
+      boton.addEventListener("click", () => {
+        $("resultados").innerHTML = "";
+        $("busqueda").value = ciudad.nombre;
+        cargarCiudad(ciudad);
+      });
+      li.appendChild(boton);
+      lista.appendChild(li);
+    }
+  } catch (err) {
+    mostrarError(err.message || "No se pudo buscar la ciudad. Probá de nuevo.");
+  } finally {
+    cargando(false);
+  }
+});
+
+function ciudadDesdeResultado(r) {
+  const partes = [r.admin1, r.country].filter(Boolean);
+  return { nombre: r.name, detalle: partes.join(", "), lat: r.latitude, lon: r.longitude };
+}
+
+// ---------- Geolocalización (opcional) ----------
+$("ubicacion").addEventListener("click", () => {
+  ocultarError();
+  if (!("geolocation" in navigator)) {
+    mostrarError("Tu navegador no soporta geolocalización. Buscá la ciudad por nombre.");
+    return;
+  }
+  cargando(true);
+  navigator.geolocation.getCurrentPosition(
+    posicion => {
+      cargarCiudad({
+        nombre: "Mi ubicación",
+        detalle: posicion.coords.latitude.toFixed(3) + ", " + posicion.coords.longitude.toFixed(3),
+        lat: posicion.coords.latitude,
+        lon: posicion.coords.longitude
+      });
+    },
+    () => {
+      cargando(false);
+      mostrarError("No se pudo obtener tu ubicación (permiso denegado o señal no disponible). Buscá la ciudad por nombre.");
+    },
+    { timeout: 10000 }
+  );
+});
+
+// ---------- Arranque: última ciudad guardada o Zaragoza ----------
+(function iniciar() {
+  let ciudad = ZARAGOZA;
+  try {
+    const guardada = JSON.parse(localStorage.getItem(CLAVE_LOCAL) || "null");
+    if (guardada && typeof guardada.lat === "number" && typeof guardada.lon === "number" && guardada.nombre) {
+      ciudad = guardada;
+    }
+  } catch (e) { /* localStorage no disponible: se usa Zaragoza */ }
+  cargarCiudad(ciudad, false);
+})();
+</script>
+</body>
 </html>
