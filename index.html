@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ClimaConsulta — el tiempo sin registro</title>
-<meta name="description" content="Consulta del tiempo con Open-Meteo: sin llaves, sin registro. Ciudad por defecto: Zaragoza.">
+<meta name="description" content="Consulta del tiempo con Open-Meteo: sin llaves, sin registro. Buscá una ciudad o usá tu ubicación.">
 <style>
   :root{
     --bg:#0B0F19; --panel:#121A2C; --panel2:#0F1626; --text:#E6EDF7; --muted:#94A3B8;
@@ -124,7 +124,7 @@
 "use strict";
 
 // ---------- Constantes ----------
-const ZARAGOZA = { nombre: "Zaragoza", detalle: "Aragón, España", lat: 41.6488, lon: -0.8891 };
+const ZARAGOZA = { nombre: "Madrid", detalle: "España", lat: 40.4168, lon: -3.7038 };
 const CLAVE_LOCAL = "climaconsulta-ultima-ciudad";
 
 // Códigos WMO de Open-Meteo traducidos al español, con un símbolo simple.
@@ -369,7 +369,7 @@ $("ubicacion").addEventListener("click", () => {
   );
 });
 
-// ---------- Arranque: última ciudad guardada o Zaragoza ----------
+// ---------- Arranque: última ciudad guardada o Madrid ----------
 (function iniciar() {
   let ciudad = ZARAGOZA;
   try {
@@ -377,7 +377,7 @@ $("ubicacion").addEventListener("click", () => {
     if (guardada && typeof guardada.lat === "number" && typeof guardada.lon === "number" && guardada.nombre) {
       ciudad = guardada;
     }
-  } catch (e) { /* localStorage no disponible: se usa Zaragoza */ }
+  } catch (e) { /* localStorage no disponible: se usa Madrid */ }
   cargarCiudad(ciudad, false);
 })();
 </script>
